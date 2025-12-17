@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sports Hall — Staff Booking Approval</title>
+  <style>
+    :root { --bg:#0b1220; --card:#121a2b; --muted:#9fb0d0; --text:#eaf0ff; --accent:#6ea8fe; --danger:#ff6b6b; --ok:#2bd576; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 10% 0%, #132040, #0b1220);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { margin: 0; color: var(--muted); line-height: 1.4; }
+    .card {
+      background: rgba(18,26,43,0.92);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    }
+    .grid { display:grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 980px) { .grid { grid-template-columns: 1.35fr 0.65fr; } }
+
+    .topbar { display:flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 10px 0 12px; }
+    .lefttools, .righttools { display:flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .badge { display:inline-block; padding: 4px 9px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.08); color: #d8e6ff; border: 1px solid rgba(255,255,255,0.10); }
+    .badge.pending { background: rgba(110,168,254,0.12); border-color: rgba(110,168,254,0.35); }
+    .badge.approved { background: rgba(43,213,118,0.12); border-color: rgba(43,213,118,0.35); }
+    .badge.rejected { background: rgba(255,107,107,0.10); border-color: rgba(255,107,107,0.35); }
+    .badge.cancelled { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18); }
+
+    input, select, textarea, button { font: inherit; }
+    input, select, textarea {
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(8,12,20,0.7);
+      color: var(--text);
+      outline: none;
+      width: 100%;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: rgba(110,168,254,0.6); box-shadow: 0 0 0 3px rgba(110,168,254,0.12); }
+
+    .btn {
+      appearance: none; border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, #6ea8fe, #7a5cff);
+      color: white; font-weight: 700; padding: 10px 12px;
+      cursor: pointer;
+    }
+    .btn.secondary { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
+    .btn.danger { background: rgba(255,107,107,0.18); border: 1px solid rgba(255,107,107,0.35); }
+    .btn.ok { background: rgba(43,213,118,0.16); border: 1px solid rgba(43,213,118,0.35); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .msg { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.10); }
+    .msg.ok { background: rgba(43,213,118,0.12); border-color: rgba(43,213,118,0.35); }
+    .msg.err { background: rgba(255,107,107,0.10); border-color: rgba(255,107,107,0.35); }
+    .small { font-size: 12px; color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
+    th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; }
+    tr { cursor: pointer; }
+    tr:hover { background: rgba(255,255,255,0.04); }
+    tr.selected { outline: 2px solid rgba(110,168,254,0.45); outline-offset: -2px; background: rgba(110,168,254,0.06); }
+
+    .row { display:grid; gap: 10px; grid-template-columns: 1fr; margin-bottom: 10px; }
+    @media (min-width: 980px) { .row.two { grid-template-columns: 1fr 1fr; } }
+    .hr { height:1px; background: rgba(255,255,255,0.08); margin: 12px 0; }
+
+    .loginWrap { max-width: 520px; margin: 0 auto; }
+    .label { display:block; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+    .pill { padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>Staff — Booking Approval</h1>
+    <p>Login to view requests in real-time and approve/reject with clash checks.</p>
+  </header>
+
+  <!-- LOGIN BOX -->
+  <section id="loginBox" class="loginWrap" style="margin-top:14px;">
+    <div class="card">
+      <h2 style="margin:0 0 6px; font-size:16px;">Staff sign-in</h2>
+      <p class="small">Protected by Firebase Authentication (Email/Password).</p>
+
+      <div class="hr"></div>
+
+      <div class="pill small">
+        <strong>Marker login (example):</strong><br>
+        Email: <span class="mono">staff01@hall.com</span><br>
+        Password: <span class="mono">ChangeMe123!</span><br>
+        <span class="small">Create this user in Firebase Authentication → Users.</span>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="row">
+        <div>
+          <label class="label" for="email">Email</label>
+          <input id="email" type="email" placeholder="staff01@hall.com" autocomplete="email" />
+        </div>
+        <div>
+          <label class="label" for="password">Password</label>
+          <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="btn" id="signInBtn">Sign in</button>
+        <span class="small" id="loginLoading" style="display:none;">Signing in…</span>
+      </div>
+
+      <div id="msg"></div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" style="display:none; margin-top:14px;">
+    <div class="topbar">
+      <div class="lefttools">
+        <span class="badge" id="authBadge">Logged in</span>
+        <span class="small" id="whoami"></span>
+      </div>
+      <div class="righttools">
+        <button class="btn secondary" id="signOutBtn">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- TABLE -->
+      <div class="card">
+        <div class="topbar" style="margin:0 0 10px;">
+          <div class="lefttools">
+            <label class="small">Status filter</label>
+            <select id="statusFilter" style="width: 180px;">
+              <option value="All">All</option>
+              <option value="Pending" selected>Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          <div class="righttools" style="flex:1; justify-content:flex-end;">
+            <input id="searchBox" type="text" placeholder="Search name/email/membership ID…" style="max-width: 360px;" />
+          </div>
+        </div>
+
+        <div class="small" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+          <span>Total loaded: <span class="mono" id="totalCount">0</span></span>
+          <span>Showing: <span class="mono" id="shownCount">0</span></span>
+          <span class="badge" id="liveBadge">Live</span>
+        </div>
+
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Name</th>
+                <th>Resource</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Event</th>
+                <th>Member?</th>
+                <th>Status</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr><td colspan="9" class="small">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="tableMsg"></div>
+      </div>
+
+      <!-- DETAIL PANEL -->
+      <aside class="card">
+        <h2 style="margin:0 0 6px; font-size:16px;">Request details</h2>
+        <p class="small">Click a row to review and take action.</p>
+
+        <div class="hr"></div>
+
+        <div id="detailEmpty" class="small">No request selected.</div>
+
+        <div id="detailView" style="display:none;">
+          <div class="pill small" style="margin-bottom:10px;">
+            <div><strong>ID:</strong> <span class="mono" id="d_id"></span></div>
+            <div><strong>Status:</strong> <span id="d_status"></span></div>
+          </div>
+
+          <div class="row two">
+            <div>
+              <div class="small"><strong>Customer</strong></div>
+              <div class="small" id="d_customer"></div>
+              <div class="small" id="d_email"></div>
+              <div class="small" id="d_phone"></div>
+            </div>
+            <div>
+              <div class="small"><strong>Membership</strong></div>
+              <div class="small" id="d_member"></div>
+              <div class="small"><strong>Customer notes</strong></div>
+              <div class="small" id="d_cnotes"></div>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="row two">
+            <div>
+              <label class="label" for="editResourceId">Resource ID (optional edit)</label>
+              <input id="editResourceId" type="text" placeholder="e.g., Court 1" />
+              <div class="small">Edit carefully. Approval will re-check clashes.</div>
+            </div>
+            <div>
+              <label class="label" for="editEventType">Event type</label>
+              <select id="editEventType">
+                <option>Casual Play</option>
+                <option>Training</option>
+                <option>League / Tournament</option>
+                <option>Community Event</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row two">
+            <div>
+              <label class="label" for="editGroupSize">Group size</label>
+              <input id="editGroupSize" type="number" min="1" max="200" placeholder="e.g., 8" />
+            </div>
+            <div>
+              <label class="label" for="rejectReason">Reject reason (required if rejecting)</label>
+              <select id="rejectReason">
+                <option value="">Select…</option>
+                <option>Time slot unavailable</option>
+                <option>Membership not valid</option>
+                <option>Event not suitable</option>
+                <option>Incomplete information</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label class="label" for="staffNotes">Staff notes</label>
+              <textarea id="staffNotes" placeholder="Internal notes (visible to staff only)…"></textarea>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button class="btn secondary" id="saveBtn">Save changes</button>
+            <button class="btn ok" id="approveBtn">Approve</button>
+            <button class="btn danger" id="rejectBtn">Reject</button>
+            <button class="btn secondary" id="pendingBtn">Return to Pending</button>
+            <button class="btn secondary" id="cancelBtn">Cancel (Approved only)</button>
+            <span class="small" id="actionLoading" style="display:none;">Working…</span>
+          </div>
+
+          <div id="detailMsg"></div>
+
+          <div class="hr"></div>
+          <div class="small">
+            <strong>Booking time:</strong>
+            <div id="d_time"></div>
+            <div id="d_resource"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+  // ✅ FIX: import initializeApp
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+
+  // ✅ Firestore: use initializeFirestore (Long Polling helps QUIC/proxy issues)
+  import {
+    initializeFirestore,
+    collection,
+    doc,
+    query,
+    orderBy,
+    onSnapshot,
+    updateDoc,
+    serverTimestamp,
+    getDocs,
+    where
+  } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+  // Auth
+  import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCItQp7BINCbSuHmBhfFWTNkxUk7t1KQ5Q",
+    authDomain: "public-1114.firebaseapp.com",
+    projectId: "public-1114",
+    storageBucket: "public-1114.firebasestorage.app",
+    messagingSenderId: "227153579432",
+    appId: "1:227153579432:web:7c4867c5990acd9872e19d"
+  };
+
+  const app = initializeApp(firebaseConfig);
+
+  // ✅ FIX: create db using initializeFirestore (and long polling)
+  const db = initializeFirestore(app, {
+    experimentalForceLongPolling: true
+  });
+
+  const auth = getAuth(app);
+
+  const requestsCol = collection(db, "bookingRequests");
+  const $ = (id) => document.getElementById(id);
+
+  function esc(s) {
+    return String(s ?? "")
+      .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+  }
+
+  function showMsg(elId, type, html) {
+    const el = $(elId);
+    const box = document.createElement("div");
+    box.className = `msg ${type === "ok" ? "ok" : "err"}`;
+    box.innerHTML = html;
+    el.innerHTML = "";
+    el.appendChild(box);
+  }
+
+  function statusBadge(status) {
+    const s = status || "Pending";
+    const cls =
+      s === "Approved" ? "approved" :
+      s === "Rejected" ? "rejected" :
+      s === "Cancelled" ? "cancelled" : "pending";
+    return `<span class="badge ${cls}">${esc(s)}</span>`;
+  }
+
+  function fmtDateKey(dateKey) { return dateKey || "-"; }
+
+  function fmtTimeRange(d) {
+    const st = d.startTimestamp?.toDate?.();
+    const en = d.endTimestamp?.toDate?.();
+    if (!st || !en) return "-";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(st.getHours())}:${pad(st.getMinutes())}–${pad(en.getHours())}:${pad(en.getMinutes())}`;
+  }
+
+  function fmtCreated(d) {
+    const t = d.createdAt?.toDate?.();
+    return t ? t.toLocaleString() : "-";
+  }
+
+  function overlaps(startA, endA, startB, endB) {
+    return startA < endB && endA > startB;
+  }
+
+  // ----- Auth (login gate) -----
+  $("signInBtn").addEventListener("click", async () => {
+    $("msg").innerHTML = "";
+    const email = $("email").value.trim();
+    const pass = $("password").value;
+
+    if (!email || !pass) {
+      showMsg("msg", "err", "Please enter email and password.");
+      return;
+    }
+
+    $("signInBtn").disabled = true;
+    $("loginLoading").style.display = "inline";
+
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (e) {
+      showMsg("msg", "err", `<strong>Login failed.</strong><br>${esc(e?.message || e)}`);
+    } finally {
+      $("signInBtn").disabled = false;
+      $("loginLoading").style.display = "none";
+    }
+  });
+
+  $("signOutBtn").addEventListener("click", async () => {
+    await signOut(auth);
+  });
+
+  // ----- Real-time data -----
+  let allDocs = [];
+  let selectedId = null;
+  let unsub = null;
+
+  function getFilteredList() {
+    const status = $("statusFilter").value;
+    const q = $("searchBox").value.trim().toLowerCase();
+
+    return allDocs.filter(({ id, data }) => {
+      const s = (data.status || "Pending");
+      if (status !== "All" && s !== status) return false;
+
+      if (!q) return true;
+      const hay = [
+        id,
+        data.customerName,
+        data.email,
+        data.membershipId,
+        data.resourceType,
+        data.resourceId,
+        data.eventType
+      ].join(" ").toLowerCase();
+
+      return hay.includes(q);
+    });
+  }
+
+  function renderTable() {
+    $("totalCount").textContent = String(allDocs.length);
+    const list = getFilteredList();
+    $("shownCount").textContent = String(list.length);
+
+    const tbody = $("rows");
+    tbody.innerHTML = "";
+
+    if (list.length === 0) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="9" class="small">No requests match your filter/search.</td>`;
+      tbody.appendChild(tr);
+      return;
+    }
+
+    for (const { id, data } of list) {
+      const tr = document.createElement("tr");
+      tr.dataset.id = id;
+      if (id === selectedId) tr.classList.add("selected");
+
+      tr.innerHTML = `
+        <td class="mono">${esc(id)}</td>
+        <td>${esc(data.customerName || "-")}</td>
+        <td>${esc(data.resourceType || "-")}<br><span class="small">${esc(data.resourceId || "-")}</span></td>
+        <td>${esc(fmtDateKey(data.dateKey))}</td>
+        <td>${esc(fmtTimeRange(data))}</td>
+        <td>${esc(data.eventType || "-")}</td>
+        <td>${esc(data.membershipStatus || "-")}</td>
+        <td>${statusBadge(data.status)}</td>
+        <td class="small">${esc(fmtCreated(data))}</td>
+      `;
+
+      tr.addEventListener("click", () => {
+        selectedId = id;
+        renderTable();
+        renderDetail();
+      });
+
+      tbody.appendChild(tr);
+    }
+  }
+
+  function setDetailVisible(isVisible) {
+    $("detailEmpty").style.display = isVisible ? "none" : "block";
+    $("detailView").style.display = isVisible ? "block" : "none";
+    $("detailMsg").innerHTML = "";
+  }
+
+  function getSelected() {
+    const found = allDocs.find(x => x.id === selectedId);
+    return found ? found : null;
+  }
+
+  function renderDetail() {
+    const sel = getSelected();
+    if (!sel) { setDetailVisible(false); return; }
+    setDetailVisible(true);
+
+    const { id, data } = sel;
+
+    $("d_id").textContent = id;
+    $("d_status").innerHTML = statusBadge(data.status);
+
+    $("d_customer").textContent = data.customerName || "-";
+    $("d_email").textContent = data.email ? `Email: ${data.email}` : "Email: -";
+    $("d_phone").textContent = data.phone ? `Phone: ${data.phone}` : "Phone: -";
+
+    $("d_member").textContent =
+      (data.membershipStatus || "-") + (data.membershipId ? ` (ID: ${data.membershipId})` : "");
+
+    $("d_cnotes").textContent = data.customerNotes || "-";
+
+    $("d_time").textContent = `${fmtDateKey(data.dateKey)}  •  ${fmtTimeRange(data)}`;
+    $("d_resource").textContent = `${data.resourceType || "-"} • ${data.resourceId || "-"}`;
+
+    $("editResourceId").value = data.resourceId || "";
+    $("editEventType").value = data.eventType || "Casual Play";
+    $("editGroupSize").value = data.groupSize ?? "";
+    $("staffNotes").value = data.staffNotes || "";
+    $("rejectReason").value = data.rejectReason || "";
+
+    $("cancelBtn").disabled = (data.status !== "Approved");
+  }
+
+  $("statusFilter").addEventListener("change", renderTable);
+  $("searchBox").addEventListener("input", renderTable);
+
+  async function hasClashForApproval({ candidateId, dateKey, resourceType, resourceId, startTs, endTs }) {
+    const q = query(requestsCol, where("dateKey", "==", dateKey));
+    const snap = await getDocs(q);
+
+    const startDate = startTs.toDate();
+    const endDate = endTs.toDate();
+
+    for (const docSnap of snap.docs) {
+      if (docSnap.id === candidateId) continue;
+      const d = docSnap.data();
+      if (d.status !== "Approved") continue;
+      if (d.resourceType !== resourceType) continue;
+      if (d.resourceId !== resourceId) continue;
+      if (!d.startTimestamp || !d.endTimestamp) continue;
+
+      const exStart = d.startTimestamp.toDate();
+      const exEnd = d.endTimestamp.toDate();
+
+      if (overlaps(startDate, endDate, exStart, exEnd)) {
+        return { clash: true, withId: docSnap.id };
+      }
+    }
+    return { clash: false, withId: null };
+  }
+
+  function setActionBusy(busy) {
+    $("saveBtn").disabled = busy;
+    $("approveBtn").disabled = busy;
+    $("rejectBtn").disabled = busy;
+    $("pendingBtn").disabled = busy;
+    $("actionLoading").style.display = busy ? "inline" : "none";
+    if (busy) $("cancelBtn").disabled = true;
+    else renderDetail();
+  }
+
+  async function doUpdate(partial) {
+    const sel = getSelected();
+    if (!sel) return;
+    const ref = doc(db, "bookingRequests", sel.id);
+    await updateDoc(ref, { ...partial, updatedAt: serverTimestamp() });
+  }
+
+  $("saveBtn").addEventListener("click", async () => {
+    $("detailMsg").innerHTML = "";
+    const sel = getSelected();
+    if (!sel) return;
+
+    const groupSizeRaw = $("editGroupSize").value;
+    let groupSize = null;
+    if (groupSizeRaw !== "") {
+      const n = Number(groupSizeRaw);
+      if (!Number.isFinite(n) || n < 1) {
+        showMsg("detailMsg", "err", "Group size must be a positive number.");
+        return;
+      }
+      groupSize = n;
+    }
+
+    setActionBusy(true);
+    try {
+      await doUpdate({
+        resourceId: $("editResourceId").value.trim() || sel.data.resourceId || "",
+        eventType: $("editEventType").value,
+        groupSize,
+        staffNotes: $("staffNotes").value.trim()
+      });
+      showMsg("detailMsg", "ok", "Saved changes successfully.");
+    } catch (e) {
+      showMsg("detailMsg", "err", `<strong>Save failed.</strong><br>${esc(e?.message || e)}`);
+    } finally {
+      setActionBusy(false);
+    }
+  });
+
+  $("approveBtn").addEventListener("click", async () => {
+    $("detailMsg").innerHTML = "";
+    const sel = getSelected();
+    if (!sel) return;
+
+    const data = sel.data;
+    if (!data.startTimestamp || !data.endTimestamp || !data.dateKey) {
+      showMsg("detailMsg", "err", "Cannot approve: booking time data is missing.");
+      return;
+    }
+
+    const newResourceId = $("editResourceId").value.trim() || data.resourceId || "";
+    if (!newResourceId) {
+      showMsg("detailMsg", "err", "Cannot approve: resourceId is missing.");
+      return;
+    }
+
+    setActionBusy(true);
+    try {
+      const clash = await hasClashForApproval({
+        candidateId: sel.id,
+        dateKey: data.dateKey,
+        resourceType: data.resourceType,
+        resourceId: newResourceId,
+        startTs: data.startTimestamp,
+        endTs: data.endTimestamp
+      });
+
+      if (clash.clash) {
+        showMsg("detailMsg", "err",
+          `Cannot approve: overlaps with approved booking <span class="mono">${esc(clash.withId)}</span>.`
+        );
+        return;
+      }
+
+      const user = auth.currentUser;
+      await doUpdate({
+        resourceId: newResourceId,
+        eventType: $("editEventType").value,
+        groupSize: $("editGroupSize").value === "" ? null : Number($("editGroupSize").value),
+        staffNotes: $("staffNotes").value.trim(),
+        status: "Approved",
+        rejectReason: null,
+        decisionBy: user?.email || "staff",
+        decisionAt: serverTimestamp()
+      });
+
+      showMsg("detailMsg", "ok", "Approved successfully.");
+    } catch (e) {
+      showMsg("detailMsg", "err", `<strong>Approve failed.</strong><br>${esc(e?.message || e)}`);
+    } finally {
+      setActionBusy(false);
+    }
+  });
+
+  $("rejectBtn").addEventListener("click", async () => {
+    $("detailMsg").innerHTML = "";
+    const sel = getSelected();
+    if (!sel) return;
+
+    const reason = $("rejectReason").value;
+    if (!reason) {
+      showMsg("detailMsg", "err", "Reject reason is required.");
+      return;
+    }
+
+    setActionBusy(true);
+    try {
+      const user = auth.currentUser;
+      await doUpdate({
+        eventType: $("editEventType").value,
+        groupSize: $("editGroupSize").value === "" ? null : Number($("editGroupSize").value),
+        staffNotes: $("staffNotes").value.trim(),
+        status: "Rejected",
+        rejectReason: reason,
+        decisionBy: user?.email || "staff",
+        decisionAt: serverTimestamp()
+      });
+      showMsg("detailMsg", "ok", "Rejected successfully.");
+    } catch (e) {
+      showMsg("detailMsg", "err", `<strong>Reject failed.</strong><br>${esc(e?.message || e)}`);
+    } finally {
+      setActionBusy(false);
+    }
+  });
+
+  $("pendingBtn").addEventListener("click", async () => {
+    $("detailMsg").innerHTML = "";
+    const sel = getSelected();
+    if (!sel) return;
+
+    setActionBusy(true);
+    try {
+      await doUpdate({
+        staffNotes: $("staffNotes").value.trim(),
+        status: "Pending",
+        rejectReason: null,
+        decisionBy: null,
+        decisionAt: null
+      });
+      showMsg("detailMsg", "ok", "Returned to Pending.");
+    } catch (e) {
+      showMsg("detailMsg", "err", `<strong>Update failed.</strong><br>${esc(e?.message || e)}`);
+    } finally {
+      setActionBusy(false);
+    }
+  });
+
+  $("cancelBtn").addEventListener("click", async () => {
+    $("detailMsg").innerHTML = "";
+    const sel = getSelected();
+    if (!sel) return;
+
+    if (sel.data.status !== "Approved") {
+      showMsg("detailMsg", "err", "Only Approved bookings can be cancelled.");
+      return;
+    }
+
+    setActionBusy(true);
+    try {
+      await doUpdate({
+        staffNotes: $("staffNotes").value.trim(),
+        status: "Cancelled"
+      });
+      showMsg("detailMsg", "ok", "Cancelled successfully.");
+    } catch (e) {
+      showMsg("detailMsg", "err", `<strong>Cancel failed.</strong><br>${esc(e?.message || e)}`);
+    } finally {
+      setActionBusy(false);
+    }
+  });
+
+  function startRealtimeListener() {
+    if (unsub) unsub();
+
+    const q = query(requestsCol, orderBy("createdAt", "desc"));
+    unsub = onSnapshot(q, (snap) => {
+      allDocs = snap.docs.map(d => ({ id: d.id, data: d.data() }));
+
+      if (selectedId && !allDocs.some(x => x.id === selectedId)) {
+        selectedId = null;
+      }
+
+      renderTable();
+      renderDetail();
+    }, (err) => {
+      showMsg("tableMsg", "err", `<strong>Realtime listener failed.</strong><br>${esc(err?.message || err)}`);
+    });
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      $("loginBox").style.display = "block";
+      $("dashboard").style.display = "none";
+      $("whoami").textContent = "";
+      if (unsub) unsub();
+      unsub = null;
+      allDocs = [];
+      selectedId = null;
+      return;
+    }
+
+    $("loginBox").style.display = "none";
+    $("dashboard").style.display = "block";
+    $("whoami").textContent = `Signed in as: ${user.email}`;
+    $("msg").innerHTML = "";
+
+    startRealtimeListener();
+  });
+</script>
+</body>
+</html>
